@@ -1,0 +1,40 @@
+name: Update TAIEX Warroom v7
+
+on:
+  schedule:
+    # 週一至週五 06:30 UTC = 台灣時間 14:30 (台股收盤後自動更新)
+    - cron: '30 6 * * 1-5'
+  workflow_dispatch: # 支援手動一鍵觸發測試
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pandas yfinance
+
+      - name: Run Warroom v7 builder
+        env:
+          CI: "true"
+        run: python build_taiex_warroom_v7.py
+
+      - name: Commit and push updated index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "chore: auto update warroom index.html"
+          git push
